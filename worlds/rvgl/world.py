@@ -9,7 +9,7 @@ from worlds.AutoWorld import World
 from . import car_chains, items, locations, output, regions, rules, web_world
 from .cars import DC_CARS, STOCK_CARS, CarData
 from .cups import STOCK_CUPS
-from .options import CarDistribution, Goal, LogicDifficulty, RVGLOptions
+from .options import CarDistribution, CupStagePlacements, Goal, LogicDifficulty, RVGLOptions
 from .stunt_arena import STOCK_STUNT_ARENA
 from .tracks import DC_TRACKS, STOCK_TRACKS, TrackData
 
@@ -106,7 +106,7 @@ class RVGLWorld(World):
                 "include_reverse_time_trials": bool(self.options.include_reverse_time_trials),
                 "include_mirror_time_trials": bool(self.options.include_mirror_time_trials),
                 "include_stunt_arena_stars": bool(self.options.include_stunt_arena_stars),
-                "include_cup_stage_placements": bool(self.options.include_cup_stage_placements),
+                "cup_stage_placements": bool(self.options.cup_stage_placements),
                 "carsanity": self.is_carsanity_enabled(),
             },
         )
@@ -115,7 +115,10 @@ class RVGLWorld(World):
             while location_count < item_count and disabled_options:
                 option_name = self.random.choice(disabled_options)
                 disabled_options.remove(option_name)
-                getattr(self.options, option_name).value = 1
+                if option_name == "cup_stage_placements":
+                    self.options.cup_stage_placements.value = CupStagePlacements.option_all
+                else:
+                    getattr(self.options, option_name).value = 1
                 enabled_options.append(option_name)
                 location_count = len(self.get_enabled_location_data())
 
@@ -217,14 +220,31 @@ class RVGLWorld(World):
             "time_trial_reverse": self.options.include_reverse_time_trials,
             "time_trial_mirror": self.options.include_mirror_time_trials,
             "championship_win": True,
-            "cup_stage_place": self.options.include_cup_stage_placements,
             "stunt_star": self.options.include_stunt_arena_stars,
         }
-        # location.event_key.partition(":")[0] extracts the location type name before the colon.
-        return tuple(
-            location for location in locations.LOCATION_DATA
-            if location.source in enabled_sources and enabled_location_types[location.event_key.partition(":")[0]]
-        )
+        cup_stage_placement_suffixes = {
+            CupStagePlacements.option_disabled: (),
+            CupStagePlacements.option_first_place_only: (":top_1",),
+            CupStagePlacements.option_top_3_only: (":top_3",),
+            CupStagePlacements.option_all: (":top_1", ":top_2", ":top_3"),
+        }[self.options.cup_stage_placements.value]
+
+        enabled_locations = []
+        for location in locations.LOCATION_DATA:
+            if location.source not in enabled_sources:
+                continue
+
+            # The first part of the event key identifies the location type.
+            location_type = location.event_key.partition(":")[0]
+            if location_type == "cup_stage_place":
+                enabled = location.event_key.endswith(cup_stage_placement_suffixes)
+            else:
+                enabled = enabled_location_types[location_type]
+
+            if enabled:
+                enabled_locations.append(location)
+
+        return tuple(enabled_locations)
 
     def get_enabled_cars(self) -> tuple[CarData, ...]:
         """Return the cars enabled by this player's item-pool options."""

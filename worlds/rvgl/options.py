@@ -136,11 +136,20 @@ class IncludeStuntArenaStars(Toggle):
     display_name = "Include Stunt Arena Stars"
 
 
-class IncludeCupStagePlacements(Toggle):
-    """Include first, second and third place finish in each cup stage as location checks.
-    A first-place finish earns all three location checks for that stage.
+class CupStagePlacements(Choice):
+    """Choose which cup stage placements are included in the location pool.
+
+    Disabled: Add no cup stage placement location checks.
+    First Place Only: Add one location check per stage for finishing first.
+    Top 3 Only: Add one location check per stage for finishing third or better.
+    All: Add three location checks per stage for finishing first, second or better, and third or better.
     """
-    display_name = "Include Cup Stage Placements"
+    display_name = "Cup Stage Placements"
+    option_disabled = 0
+    option_first_place_only = 1
+    option_top_3_only = 2
+    option_all = 3
+    default = option_disabled
 
 
 class Carsanity(Choice):
@@ -174,7 +183,7 @@ class RVGLOptions(PerGameCommonOptions):
     include_reverse_time_trials: IncludeReverseTimeTrials
     include_mirror_time_trials: IncludeMirrorTimeTrials
     include_stunt_arena_stars: IncludeStuntArenaStars
-    include_cup_stage_placements: IncludeCupStagePlacements
+    cup_stage_placements: CupStagePlacements
     carsanity: Carsanity
 
 
@@ -190,7 +199,7 @@ option_groups = [
         IncludeReverseTimeTrials,
         IncludeMirrorTimeTrials,
         IncludeStuntArenaStars,
-        IncludeCupStagePlacements,
+        CupStagePlacements,
         Carsanity,
     ]),
 ]

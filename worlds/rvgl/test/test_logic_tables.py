@@ -168,7 +168,7 @@ class TestCarLogicRules(unittest.TestCase):
         for difficulty in range(3):
             world = setup_multiworld(RVGLWorld, steps=("create_regions", "set_rules"), seed=0,
                                      options={"logic_difficulty": difficulty,
-                                              "include_cup_stage_placements": True}).worlds[1]
+                                              "cup_stage_placements": "all"}).worlds[1]
             for cup in STOCK_CUPS:
                 requirements = CHAMPIONSHIP_MIN_DIFFICULTY[cup.folder]
                 car = next(car for car in world.get_enabled_cars()

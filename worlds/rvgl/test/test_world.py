@@ -30,7 +30,7 @@ from ..locations import (
     get_car_race_win_location_name,
 )
 from ..logic import CHAMPIONSHIP_MIN_DIFFICULTY
-from ..options import Goal, option_groups
+from ..options import CupStagePlacements, Goal, option_groups
 from ..regions import get_car_region_name, get_cup_region_name, get_track_region_name
 from ..stunt_arena import STOCK_STUNT_ARENA_STAR_COUNT
 from ..tracks import DC_TRACKS, STOCK_TRACKS, TrackData
@@ -233,7 +233,7 @@ class TestGoalRules(unittest.TestCase):
         disabled_options = {
             "carsanity": "disabled", "include_single_race_wins": False, "include_practice_stars": False,
             "include_normal_time_trials": False, "include_reverse_time_trials": False,
-            "include_mirror_time_trials": False, "include_cup_stage_placements": False,
+            "include_mirror_time_trials": False, "cup_stage_placements": "disabled",
         }
         for goal, cars, rooftops in product(
             ("platinum_cup", "carsanity", "tracksanity", "tracksanity_plus"), (False, True), (False, True),
@@ -258,9 +258,9 @@ class TestGoalRules(unittest.TestCase):
                     len(world.get_enabled_cars()) if goal == "carsanity" else 0,
                 )
                 for option_name, configured_value in disabled_options.items():
-                    expected = "disabled" if option_name == "carsanity" else configured_value
-                    actual = getattr(world.options, option_name)
-                    self.assertEqual(actual.current_key if option_name == "carsanity" else bool(actual), expected)
+                    option = getattr(world.options, option_name)
+                    actual = option.current_key if isinstance(configured_value, str) else bool(option)
+                    self.assertEqual(actual, configured_value)
                 victory = world.get_location("Victory")
                 self.assertEqual(victory.parent_region.name, "Menu")
                 self.assertIsNone(victory.address)
@@ -301,7 +301,7 @@ class TestGoalRules(unittest.TestCase):
             with self.subTest(goal=goal):
                 world = setup_multiworld(RVGLWorld, steps=("create_regions", "set_rules"), seed=0, options={
                     "goal": goal, "carsanity": "enabled", "include_stunt_arena_stars": True,
-                    "include_cup_stage_placements": True,
+                    "cup_stage_placements": "all",
                 }).worlds[1]
                 state = self._state_with_items(world, self._goal_item_names(world))
                 self.assertTrue(world.get_location("Victory").can_reach(state))
@@ -684,7 +684,7 @@ class TestLocationPoolOptions(unittest.TestCase):
             "include_reverse_time_trials": "time_trial_reverse:",
             "include_mirror_time_trials": "time_trial_mirror:",
             "include_stunt_arena_stars": "stunt_star:",
-            "include_cup_stage_placements": "cup_stage_place:",
+            "cup_stage_placements": "cup_stage_place:",
             "carsanity": "car_race_win:",
         }
         catalogue = dict(RVGLWorld.location_name_to_id)
@@ -696,6 +696,10 @@ class TestLocationPoolOptions(unittest.TestCase):
         ):
             options = dict(zip((*location_options, *item_options), enabled))
             options["goal"] = Goal.options[goal]
+            # Compare the Disabled and All modes alongside the other location categories.
+            options["cup_stage_placements"] = (
+                CupStagePlacements.option_all if options["cup_stage_placements"] else CupStagePlacements.option_disabled
+            )
             # Carsanity is a Choice accepting 0/1 rather than Toggle's boolean values.
             options["carsanity"] = int(options["carsanity"])
             with self.subTest(options=options):
@@ -789,12 +793,12 @@ class TestLocationCapacity(unittest.TestCase):
         "include_single_race_wins": False, "include_practice_stars": False,
         "include_normal_time_trials": False, "include_reverse_time_trials": False,
         "include_mirror_time_trials": False, "include_stunt_arena_stars": False,
-        "include_cup_stage_placements": False, "carsanity": "disabled",
+        "cup_stage_placements": "disabled", "carsanity": "disabled",
     }
     primary_options = {"include_single_race_wins", "include_practice_stars", "include_normal_time_trials"}
     secondary_options = {
         "include_reverse_time_trials", "include_mirror_time_trials", "include_stunt_arena_stars",
-        "include_cup_stage_placements", "carsanity",
+        "cup_stage_placements", "carsanity",
     }
 
     def test_repair_respects_priorities_goal_overrides_and_stops_when_items_fit(self) -> None:
@@ -826,7 +830,8 @@ class TestLocationCapacity(unittest.TestCase):
                 self.assertIn("RVGL player 1 (Tester1)", logs.output[0])
                 self.assertIn("more locations needed", logs.output[0])
                 for option_name in selected:
-                    self.assertEqual(getattr(world.options, option_name).value, 1)
+                    expected_value = CupStagePlacements.option_all if option_name == "cup_stage_placements" else 1
+                    self.assertEqual(getattr(world.options, option_name).value, expected_value)
                     self.assertIn(option_name, logs.output[0])
                 if goal in ("tracksanity", "tracksanity_plus"):
                     self.assertFalse(world.options.include_single_race_wins)
@@ -844,15 +849,33 @@ class TestLocationCapacity(unittest.TestCase):
 
         def choose_cup_stage_placements(candidates):
             self.assertEqual(set(candidates), self.secondary_options)
-            return "include_cup_stage_placements"
+            return "cup_stage_placements"
 
         with patch.object(world.random, "choice", side_effect=choose_cup_stage_placements) as choice:
             world.create_regions()
 
         choice.assert_called_once()
-        self.assertTrue(world.options.include_cup_stage_placements)
+        self.assertEqual(world.options.cup_stage_placements.current_key, "all")
         self.assertEqual(sum(location.event_key.startswith("cup_stage_place:")
                              for location in world.get_enabled_location_data()), 51)
+
+    def test_repair_preserves_a_selected_cup_stage_threshold(self) -> None:
+        for mode, suffix in (("first_place_only", ":top_1"), ("top_3_only", ":top_3")):
+            with self.subTest(mode=mode):
+                world = setup_multiworld(RVGLWorld, steps=("generate_early",), seed=0, options={
+                    **self.disabled_options, "cup_stage_placements": mode,
+                    "include_dreamcast_cars": True, "include_dreamcast_track_rooftops": True,
+                }).worlds[1]
+                self.assertLess(len(world.get_enabled_location_data()), len(world.get_remaining_item_data()))
+
+                with self.assertLogs(level="WARNING"):
+                    world.create_regions()
+
+                self.assertEqual(world.options.cup_stage_placements.current_key, mode)
+                placement_keys = [location.event_key for location in world.get_enabled_location_data()
+                                  if location.event_key.startswith("cup_stage_place:")]
+                self.assertEqual(len(placement_keys), 17)
+                self.assertTrue(all(key.endswith(suffix) for key in placement_keys))
 
     def test_repair_is_reproducible_and_varies_between_seeds(self) -> None:
         results = []

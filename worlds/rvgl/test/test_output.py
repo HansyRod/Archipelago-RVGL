@@ -53,12 +53,12 @@ class TestOutput(unittest.TestCase):
         location_options = (
             "include_single_race_wins", "include_practice_stars", "include_normal_time_trials",
             "include_reverse_time_trials", "include_mirror_time_trials", "include_stunt_arena_stars",
-            "include_cup_stage_placements",
         )
         for seed in range(8):
             with self.subTest(seed=seed):
                 multiworld = setup_multiworld(RVGLWorld, seed=seed, options={
-                    **dict.fromkeys(location_options, False), "carsanity": "disabled",
+                    **dict.fromkeys(location_options, False),
+                    "carsanity": "disabled", "cup_stage_placements": "disabled",
                     "include_dreamcast_cars": True, "include_dreamcast_track_rooftops": True,
                 })
                 world = multiworld.worlds[1]
@@ -66,6 +66,9 @@ class TestOutput(unittest.TestCase):
                 for name in location_options:
                     self.assertIs(archipelago["yamlOptions"][name], bool(getattr(world.options, name)))
                 self.assertEqual(archipelago["yamlOptions"]["carsanity"], world.options.carsanity.current_key)
+                self.assertEqual(
+                    archipelago["yamlOptions"]["cup_stage_placements"], world.options.cup_stage_placements.current_key,
+                )
                 self.assertIs(archipelago["carsanity"], world.is_carsanity_enabled())
                 self.assertEqual(archipelago["locations"], {
                     location.event_key: location.id for location in LOCATION_DATA
@@ -304,25 +307,26 @@ class TestOutput(unittest.TestCase):
                         self.assertEqual(mappings, expected_mappings)
 
     def test_cup_stage_placement_ids_with_both_silver_cup_variants(self) -> None:
-        expected = {
-            f"cup_stage_place:{cup}:stage_{stage}:top_{place}": 3_000_000 + 100 * index + 10 * stage + place
-            for index, (cup, count) in enumerate((("bronze", 4), ("silver", 4), ("gold", 4), ("platinum", 5)))
-            for stage in range(1, count + 1)
-            for place in (1, 2, 3)
-        }
+        placements_by_mode = {"disabled": (), "first_place_only": (1,), "top_3_only": (3,), "all": (1, 2, 3)}
         options = [
-            {"include_cup_stage_placements": enabled, "include_dreamcast_track_rooftops": rooftops}
-            for enabled, rooftops in product((False, True), repeat=2)
+            {"cup_stage_placements": mode, "include_dreamcast_track_rooftops": rooftops}
+            for mode, rooftops in product(placements_by_mode, (False, True))
         ]
         multiworld = setup_multiworld([RVGLWorld] * len(options), seed=0, options=options)
         for player, world in multiworld.worlds.items():
-            enabled = options[player - 1]["include_cup_stage_placements"]
-            with self.subTest(player=player):
+            mode = options[player - 1]["cup_stage_placements"]
+            with self.subTest(player=player, mode=mode):
+                expected = {
+                    f"cup_stage_place:{cup}:stage_{stage}:top_{place}": 3_000_000 + 100 * index + 10 * stage + place
+                    for index, (cup, count) in enumerate((("bronze", 4), ("silver", 4), ("gold", 4), ("platinum", 5)))
+                    for stage in range(1, count + 1)
+                    for place in placements_by_mode[mode]
+                }
                 archipelago = build_randomizer_config(world)["archipelago"]
-                self.assertIs(archipelago["yamlOptions"]["include_cup_stage_placements"], enabled)
+                self.assertEqual(archipelago["yamlOptions"]["cup_stage_placements"], mode)
                 self.assertEqual({
                     key: value for key, value in archipelago["locations"].items() if key.startswith("cup_stage_place:")
-                }, expected if enabled else {})
+                }, expected)
                 self.assertEqual(archipelago["goalEventKeys"], ["championship_win:4"])
                 self.assertEqual(len(world.get_locations()) - 1, len(archipelago["locations"]))
                 self.assertEqual(len(set(archipelago["locations"].values())), len(archipelago["locations"]))
