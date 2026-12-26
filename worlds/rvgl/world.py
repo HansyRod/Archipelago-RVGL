@@ -6,10 +6,10 @@ from BaseClasses import CollectionState, Item, ItemClassification, Location, Mul
 from Options import OptionError
 from worlds.AutoWorld import World
 
-from . import car_chains, items, locations, output, regions, rules, web_world
+from . import car_chains, cup_chains, item_chains, items, locations, output, regions, rules, web_world
 from .cars import DC_CARS, STOCK_CARS, CarData
 from .cups import STOCK_CUPS
-from .options import CarDistribution, CupStagePlacements, Goal, LogicDifficulty, RVGLOptions
+from .options import CarDistribution, CupDistribution, CupStagePlacements, Goal, LogicDifficulty, RVGLOptions
 from .stunt_arena import STOCK_STUNT_ARENA
 from .tracks import DC_TRACKS, STOCK_TRACKS, TrackData
 
@@ -167,27 +167,28 @@ class RVGLWorld(World):
     ) -> None:
         if self.options.car_distribution == CarDistribution.option_progressive:
             car_chains.prepare_car_chains(self, progitempool)
+        if self.options.cup_distribution == CupDistribution.option_progressive:
+            cup_chains.prepare_cup_chain(self, progitempool)
 
     def collect_item(self, state: CollectionState, item: Item, remove: bool = False) -> str | None:
-        if isinstance(item, car_chains.CarChainItem):
+        if isinstance(item, item_chains.ProgressiveChainItem):
             if remove:
-                # Remove the last stage this simulated inventory owns.
-                for car in reversed(item.cars):
-                    if state.has(car.name, self.player):
-                        return car.name
+                # Remove the last unlock this simulated inventory owns.
+                for unlock in reversed(item.unlocks):
+                    if state.has(unlock.name, self.player):
+                        return unlock.name
             else:
-                # Grant the first stage this simulated inventory does not own yet.
-                for car in item.cars:
-                    if not state.has(car.name, self.player):
-                        return car.name
+                # Grant the first unlock this simulated inventory does not own yet.
+                for unlock in item.unlocks:
+                    if not state.has(unlock.name, self.player):
+                        return unlock.name
             return None
         return super().collect_item(state, item, remove)
 
     @classmethod
     def stage_finalize_multiworld(cls, multiworld: MultiWorld) -> None:
-        if any(world.options.car_distribution == CarDistribution.option_progressive
-               for world in multiworld.get_game_worlds(cls.game)):
-            car_chains.resolve_car_chains(multiworld)
+        if any(isinstance(item, item_chains.ProgressiveChainItem) for item in multiworld.itempool):
+            item_chains.resolve_item_chains(multiworld)
 
     def get_enabled_item_data(self) -> tuple[items.ItemData, ...]:
         """Return the item definitions enabled by this player's item-pool options."""

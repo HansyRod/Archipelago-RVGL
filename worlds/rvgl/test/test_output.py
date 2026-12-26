@@ -79,7 +79,8 @@ class TestOutput(unittest.TestCase):
     @patch("worlds.rvgl.output.time_ns", return_value=1_792_833_654_681_395_400)
     def test_yaml_options_include_resolved_game_and_common_settings(self, mock_time_ns) -> None:
         multiworld = setup_multiworld([RVGLWorld, RVGLWorld], seed=0, options=[
-            {"logic_difficulty": "expert", "car_distribution": "shuffle", "starting_cars": 2,
+            {"logic_difficulty": "expert", "car_distribution": "shuffle", "cup_distribution": "shuffle",
+             "starting_cars": 2,
              "include_dreamcast_cars": True, "include_mirror_time_trials": False,
              "accessibility": "minimal", "progression_balancing": 35},
             {"logic_difficulty": "casual", "starting_cars": 4},
@@ -99,6 +100,7 @@ class TestOutput(unittest.TestCase):
         self.assertEqual(set(exported), set(RVGLWorld.options_dataclass.type_hints))
         self.assertEqual(exported["logic_difficulty"], "expert")
         self.assertEqual(exported["car_distribution"], "shuffle")
+        self.assertEqual(exported["cup_distribution"], "shuffle")
         self.assertEqual(exported["starting_cars"], 2)
         self.assertIs(exported["include_dreamcast_cars"], True)
         self.assertIs(exported["include_mirror_time_trials"], False)

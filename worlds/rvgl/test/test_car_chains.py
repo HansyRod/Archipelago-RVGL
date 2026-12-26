@@ -38,7 +38,7 @@ class TestCarChains(unittest.TestCase):
     def test_random_distribution_preserves_original_placement(self) -> None:
         for dreamcast, seed in product((False, True), (0, 1)):
             with self.subTest(dreamcast=dreamcast, seed=seed):
-                options = {"include_dreamcast_cars": dreamcast}
+                options = {"include_dreamcast_cars": dreamcast, "cup_distribution": "shuffle"}
                 baseline = setup_multiworld([RVGLWorld, RVGLWorld], seed=seed, options=options)
                 randomized = setup_multiworld([RVGLWorld, RVGLWorld], seed=seed, options={
                     **options, "car_distribution": "shuffle",
@@ -52,7 +52,7 @@ class TestCarChains(unittest.TestCase):
                 for multiworld in (baseline, randomized):
                     call_all(multiworld, "post_fill")
                     balance_multiworld_progression(multiworld)
-                with patch("worlds.rvgl.car_chains.resolve_car_chains") as resolve:
+                with patch("worlds.rvgl.item_chains.resolve_item_chains") as resolve:
                     call_all(randomized, "finalize_multiworld")
                     resolve.assert_not_called()
                 expected = {(location.player, location.name): (location.item.player, location.item.name)
@@ -192,7 +192,7 @@ class TestCarChains(unittest.TestCase):
     def test_conversion_preserves_spheres_and_normal_item_ids_for_all_goals(self) -> None:
         options = [
             {"goal": goal, "include_dreamcast_cars": dreamcast, "starting_cars": starters,
-             "include_stunt_arena_stars": True, "car_distribution": distribution}
+             "include_stunt_arena_stars": True, "car_distribution": distribution, "cup_distribution": "shuffle"}
             for goal, dreamcast, starters, distribution in product(
                 ("platinum_cup", "carsanity", "tracksanity", "tracksanity_plus"), (False, True), (1, 8),
                 ("progressive", "shuffle")

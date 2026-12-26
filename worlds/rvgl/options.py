@@ -60,6 +60,20 @@ class CarDistribution(Choice):
     default = option_progressive
 
 
+class CupDistribution(Choice):
+    """Choose how cup unlocks are distributed through the multiworld. Bronze Cup is always available at the start.
+
+    Progressive: Attempts to place Silver, Gold, and Platinum Cup in that order, so that
+        earlier cups are accessible in earlier logical spheres.
+    Shuffle: Cup items are placed using normal random item placement.
+        Late-game cups may be available in early spheres.
+    """
+    display_name = "Cup Distribution"
+    option_progressive = 0
+    option_shuffle = 1
+    default = option_progressive
+
+
 class StartingCars(Range):
     """Number of Rookie cars randomly granted at the start.
 
@@ -173,6 +187,7 @@ class RVGLOptions(PerGameCommonOptions):
     goal: Goal
     logic_difficulty: LogicDifficulty
     car_distribution: CarDistribution
+    cup_distribution: CupDistribution
     starting_cars: StartingCars
     starting_tracks: StartingTracks
     include_dreamcast_cars: IncludeDreamcastCars
@@ -189,7 +204,7 @@ class RVGLOptions(PerGameCommonOptions):
 
 option_groups = [
     OptionGroup("Goal Options", [Goal]),
-    OptionGroup("Logic Options", [LogicDifficulty, CarDistribution]),
+    OptionGroup("Logic Options", [LogicDifficulty, CarDistribution, CupDistribution]),
     OptionGroup("Starting Content Options", [StartingCars, StartingTracks]),
     OptionGroup("Item Pool Options", [IncludeDreamcastCars, IncludeDreamcastTrackRooftops]),
     OptionGroup("Location Pool Options", [
