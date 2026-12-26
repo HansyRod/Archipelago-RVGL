@@ -10,7 +10,7 @@ The YAML template with detailed information on all options is available on the [
 
 Options available include:
 
-- One of four victory goals to choose
+- One of five victory goals to choose
 - Logic difficulty
 - Starting items
 - Which content to include in the item pool
@@ -34,9 +34,10 @@ Extra cars, tracks and cups are unlocked by players in the multiworld completing
 
 ## What is the goal of RVGL?
 
-There are four available goals to choose from:
+There are five available goals to choose from:
 
 - Win the Platinum Cup - "Platinum Cup"
+- Win the Bronze, Silver, Gold, and Platinum Cups - "All Cups"
 - Win a Single Race with each car - "Carsanity"
 - Win a Single Race on each track - "Tracksanity"
 - Win a Single Race, find the Practice star, and beat the Time Trial on each track (on Normal version for Time Trial) - "Tracksanity Plus"
