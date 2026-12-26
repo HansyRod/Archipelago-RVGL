@@ -112,7 +112,9 @@ class TestFiller(unittest.TestCase):
 class TestGoals(unittest.TestCase):
     def test_goal_choices_and_existing_defaults(self) -> None:
         world = setup_multiworld(RVGLWorld, steps=(), seed=0).worlds[1]
-        self.assertEqual(Goal.options, {"platinum_cup": 0, "carsanity": 1, "tracksanity": 2, "tracksanity_plus": 3})
+        self.assertEqual(Goal.options, {
+            "platinum_cup": 0, "carsanity": 1, "tracksanity": 2, "tracksanity_plus": 3, "all_cups": 4,
+        })
         self.assertEqual(world.options.goal.current_key, "platinum_cup")
         self.assertTrue(any(Goal in group.options for group in option_groups))
         self.assertEqual(world.options.carsanity.current_key, "disabled")
@@ -156,7 +158,8 @@ class TestGoals(unittest.TestCase):
              "carsanity": "disabled", "include_single_race_wins": False, "include_practice_stars": False,
              "include_normal_time_trials": False, "include_stunt_arena_stars": True}
             for goal, cars, rooftops in product(
-                ("platinum_cup", "carsanity", "tracksanity", "tracksanity_plus"), (False, True), (False, True),
+                ("platinum_cup", "carsanity", "tracksanity", "tracksanity_plus", "all_cups"),
+                (False, True), (False, True),
             )
         ]
         catalogue = {location.event_key: location for location in LOCATION_DATA}
@@ -177,6 +180,11 @@ class TestGoals(unittest.TestCase):
                         event_types = ("single_race_win",)
                         expected_count = 14 if settings["include_dreamcast_track_rooftops"] else 13
                     expected_keys = tuple(f"{event_type}:{track.folder}" for track in tracks for event_type in event_types)
+                elif settings["goal"] == "all_cups":
+                    expected_keys = (
+                        "championship_win:1", "championship_win:2", "championship_win:3", "championship_win:4",
+                    )
+                    expected_count = 4
                 else:
                     expected_keys = ("championship_win:4",)
                     expected_count = 1
@@ -212,6 +220,8 @@ class TestGoalRules(unittest.TestCase):
         """Return the goal unlocks, with car capability satisfied separately."""
         if world.options.goal == "platinum_cup":
             return ("Platinum Cup",)
+        if world.options.goal == "all_cups":
+            return tuple(get_cup_item_name(cup) for cup in STOCK_CUPS)
         if world.options.goal == "carsanity":
             return (*(get_car_item_name(car) for car in world.get_enabled_cars() if car != STOCK_CARS[0]),
                     "Track: Toys in the Hood 1")
@@ -219,7 +229,7 @@ class TestGoalRules(unittest.TestCase):
 
     def _state_with_items(self, world: RVGLWorld, item_names: tuple[str, ...]) -> CollectionState:
         state = CollectionState(world.multiworld)
-        if world.options.goal in ("platinum_cup", "tracksanity_plus"):
+        if world.options.goal in ("platinum_cup", "tracksanity_plus", "all_cups"):
             # Isolate goal unlock requirements from the separately covered car-capability rules.
             for car in world.get_enabled_cars():
                 state.collect(world.create_item(get_car_item_name(car)), prevent_sweep=True)
@@ -267,7 +277,9 @@ class TestGoalRules(unittest.TestCase):
                 self.assertIsNone(victory.item.code)
 
     def test_goal_requires_each_needed_item_and_accepts_the_last_missing_item(self) -> None:
-        for goal, dreamcast in product(("platinum_cup", "carsanity", "tracksanity", "tracksanity_plus"), (False, True)):
+        for goal, dreamcast in product(
+            ("platinum_cup", "carsanity", "tracksanity", "tracksanity_plus", "all_cups"), (False, True),
+        ):
             world = setup_multiworld(RVGLWorld, steps=("create_regions", "set_rules"), seed=0, options={
                 "goal": goal, "include_dreamcast_cars": dreamcast, "include_dreamcast_track_rooftops": dreamcast,
             }).worlds[1]
@@ -284,7 +296,7 @@ class TestGoalRules(unittest.TestCase):
                     self.assertTrue(world.multiworld.completion_condition[world.player](state))
 
     def test_victory_requires_every_goal_location_including_each_plus_check_type(self) -> None:
-        for goal in ("platinum_cup", "carsanity", "tracksanity", "tracksanity_plus"):
+        for goal in ("platinum_cup", "carsanity", "tracksanity", "tracksanity_plus", "all_cups"):
             world = setup_multiworld(RVGLWorld, steps=("create_regions", "set_rules"), seed=0, options={
                 "goal": goal, "include_dreamcast_cars": True, "include_dreamcast_track_rooftops": True,
             }).worlds[1]
@@ -314,7 +326,8 @@ class TestGoalRules(unittest.TestCase):
              "carsanity": "disabled", "include_single_race_wins": False,
              "starting_cars": 1 if cars else 3, "starting_tracks": 4 if cars else 1}
             for goal, cars, rooftops in product(
-                ("platinum_cup", "carsanity", "tracksanity", "tracksanity_plus"), (False, True), (False, True),
+                ("platinum_cup", "carsanity", "tracksanity", "tracksanity_plus", "all_cups"),
+                (False, True), (False, True),
             )
         ]
         catalogue = dict(RVGLWorld.location_name_to_id)

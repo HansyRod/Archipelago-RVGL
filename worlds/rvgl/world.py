@@ -277,6 +277,8 @@ class RVGLWorld(World):
         """Return every required win key in catalogue order; all keys must be completed."""
         if self.options.goal == Goal.option_platinum_cup:
             return (locations.get_championship_event_key(self.goal_cup),)
+        if self.options.goal == Goal.option_all_cups:
+            return tuple(locations.get_championship_event_key(cup) for cup in STOCK_CUPS)
         if self.options.goal == Goal.option_carsanity:
             return tuple(locations.get_car_race_win_event_key(car) for car in self.get_enabled_cars())
         if self.options.goal == Goal.option_tracksanity:

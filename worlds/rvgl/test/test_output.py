@@ -419,7 +419,7 @@ class TestOutput(unittest.TestCase):
              "include_practice_stars": goal != "tracksanity_plus", "include_normal_time_trials": goal != "tracksanity_plus",
              "include_stunt_arena_stars": True}
             for goal, cars, rooftops, carsanity in product(
-                ("platinum_cup", "carsanity", "tracksanity", "tracksanity_plus"),
+                ("platinum_cup", "carsanity", "tracksanity", "tracksanity_plus", "all_cups"),
                 (False, True), (False, True), ("disabled", "enabled"),
             )
         ]
@@ -430,6 +430,10 @@ class TestOutput(unittest.TestCase):
                 archipelago = json.loads(json.dumps(build_randomizer_config(world)))["archipelago"]
                 if settings["goal"] == "platinum_cup":
                     expected_keys = ["championship_win:4"]
+                elif settings["goal"] == "all_cups":
+                    expected_keys = [
+                        "championship_win:1", "championship_win:2", "championship_win:3", "championship_win:4",
+                    ]
                 elif settings["goal"] == "carsanity":
                     cars = (*STOCK_CARS, *DC_CARS) if settings["include_dreamcast_cars"] else STOCK_CARS
                     expected_keys = [f"car_race_win:{car.folder}" for car in cars]

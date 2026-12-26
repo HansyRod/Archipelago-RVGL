@@ -7,6 +7,7 @@ class Goal(Choice):
     """Choose the victory goal. Every check required by the selected goal must be completed.
 
     Platinum Cup: Win Platinum Cup.
+    All Cups: Win the Bronze, Silver, Gold, and Platinum Cups.
     Carsanity: Win a Single Race with every enabled car. Always enables Carsanity checks.
     Tracksanity: Win a Single Race on every enabled track. Always enables Single Race win checks.
     Tracksanity Plus: Win a Single Race, find the Practice star, and beat the Normal
@@ -17,6 +18,7 @@ class Goal(Choice):
     option_carsanity = 1
     option_tracksanity = 2
     option_tracksanity_plus = 3
+    option_all_cups = 4
     default = option_platinum_cup
 
 
