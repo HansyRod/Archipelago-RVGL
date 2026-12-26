@@ -106,6 +106,7 @@ class RVGLWorld(World):
                 "include_reverse_time_trials": bool(self.options.include_reverse_time_trials),
                 "include_mirror_time_trials": bool(self.options.include_mirror_time_trials),
                 "include_stunt_arena_stars": bool(self.options.include_stunt_arena_stars),
+                "include_cup_stage_placements": bool(self.options.include_cup_stage_placements),
                 "carsanity": self.is_carsanity_enabled(),
             },
         )
@@ -216,6 +217,7 @@ class RVGLWorld(World):
             "time_trial_reverse": self.options.include_reverse_time_trials,
             "time_trial_mirror": self.options.include_mirror_time_trials,
             "championship_win": True,
+            "cup_stage_place": self.options.include_cup_stage_placements,
             "stunt_star": self.options.include_stunt_arena_stars,
         }
         # location.event_key.partition(":")[0] extracts the location type name before the colon.

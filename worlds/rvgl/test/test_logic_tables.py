@@ -28,6 +28,7 @@ from ..logic import (
 )
 from ..options import LogicDifficulty
 from ..output import TRACK_SLOTS
+from ..regions import get_cup_region_name
 from ..stunt_arena import STOCK_STUNT_ARENA
 from ..tracks import STOCK_TRACKS
 
@@ -166,17 +167,20 @@ class TestCarLogicRules(unittest.TestCase):
     def test_cup_checks_require_a_suitable_car_but_no_separate_stage_track_items(self) -> None:
         for difficulty in range(3):
             world = setup_multiworld(RVGLWorld, steps=("create_regions", "set_rules"), seed=0,
-                                     options={"logic_difficulty": difficulty}).worlds[1]
+                                     options={"logic_difficulty": difficulty,
+                                              "include_cup_stage_placements": True}).worlds[1]
             for cup in STOCK_CUPS:
                 requirements = CHAMPIONSHIP_MIN_DIFFICULTY[cup.folder]
                 car = next(car for car in world.get_enabled_cars()
                            if requirements[car.folder] is not None and requirements[car.folder] <= difficulty)
                 state = CollectionState(world.multiworld)
                 state.collect(world.create_item(get_cup_item_name(cup)), prevent_sweep=True)
-                location = world.get_location(get_championship_location_name(cup))
-                self.assertFalse(location.can_reach(state))
+                cup_locations = world.get_region(get_cup_region_name(cup)).locations
+                for location in cup_locations:
+                    self.assertFalse(location.can_reach(state), location.name)
                 state.collect(world.create_item(get_car_item_name(car)), prevent_sweep=True)
-                self.assertTrue(location.can_reach(state))
+                for location in cup_locations:
+                    self.assertTrue(location.can_reach(state), location.name)
                 for track in world.get_enabled_tracks():
                     self.assertFalse(world.get_location(get_time_trial_location_name(track)).can_reach(state))
 

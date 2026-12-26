@@ -53,6 +53,7 @@ class TestOutput(unittest.TestCase):
         location_options = (
             "include_single_race_wins", "include_practice_stars", "include_normal_time_trials",
             "include_reverse_time_trials", "include_mirror_time_trials", "include_stunt_arena_stars",
+            "include_cup_stage_placements",
         )
         for seed in range(8):
             with self.subTest(seed=seed):
@@ -248,6 +249,7 @@ class TestOutput(unittest.TestCase):
                     if location.source not in DC_TRACKS
                     and not isinstance(location.source, CarData)
                     and (location not in STUNT_ARENA_LOCATIONS or world.options.include_stunt_arena_stars)
+                    and not location.event_key.startswith("cup_stage_place:")
                 }
                 for mapping, registered_ids in (
                     (archipelago["items"], world.item_name_to_id),
@@ -296,9 +298,34 @@ class TestOutput(unittest.TestCase):
                             if location not in STUNT_ARENA_LOCATIONS
                             and location.source not in DC_CARS
                             and location.source not in DC_TRACKS
+                            and not location.event_key.startswith("cup_stage_place:")
                             and (getattr(world.options, option) or not location.event_key.startswith(prefix))
                         }
                         self.assertEqual(mappings, expected_mappings)
+
+    def test_cup_stage_placement_ids_with_both_silver_cup_variants(self) -> None:
+        expected = {
+            f"cup_stage_place:{cup}:stage_{stage}:top_{place}": 3_000_000 + 100 * index + 10 * stage + place
+            for index, (cup, count) in enumerate((("bronze", 4), ("silver", 4), ("gold", 4), ("platinum", 5)))
+            for stage in range(1, count + 1)
+            for place in (1, 2, 3)
+        }
+        options = [
+            {"include_cup_stage_placements": enabled, "include_dreamcast_track_rooftops": rooftops}
+            for enabled, rooftops in product((False, True), repeat=2)
+        ]
+        multiworld = setup_multiworld([RVGLWorld] * len(options), seed=0, options=options)
+        for player, world in multiworld.worlds.items():
+            enabled = options[player - 1]["include_cup_stage_placements"]
+            with self.subTest(player=player):
+                archipelago = build_randomizer_config(world)["archipelago"]
+                self.assertIs(archipelago["yamlOptions"]["include_cup_stage_placements"], enabled)
+                self.assertEqual({
+                    key: value for key, value in archipelago["locations"].items() if key.startswith("cup_stage_place:")
+                }, expected if enabled else {})
+                self.assertEqual(archipelago["goalEventKeys"], ["championship_win:4"])
+                self.assertEqual(len(world.get_locations()) - 1, len(archipelago["locations"]))
+                self.assertEqual(len(set(archipelago["locations"].values())), len(archipelago["locations"]))
 
     def test_dreamcast_options_update_track_slots_and_silver_cup(self) -> None:
         # Keep expected layouts independent of CUP_STAGES to catch incorrect definitions.

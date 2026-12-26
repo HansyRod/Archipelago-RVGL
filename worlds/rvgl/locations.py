@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from BaseClasses import Location
 
 from .cars import CarData
-from .cups import CupData
+from .cups import CUP_STAGES, CupData
 from .items import (
     DC_CAR_ITEMS,
     DC_TRACK_ITEMS,
@@ -25,6 +25,9 @@ TIME_TRIAL_ID_OFFSET = 10
 REVERSE_TIME_TRIAL_ID_OFFSET = TIME_TRIAL_ID_OFFSET + 1
 MIRROR_TIME_TRIAL_ID_OFFSET = TIME_TRIAL_ID_OFFSET + 2
 CHAMPIONSHIP_ID_OFFSET = 5
+CUP_STAGE_ID_STEP = 10
+
+CUP_STAGE_PLACEMENT_NAMES = {1: "1st", 2: "2nd or Higher", 3: "3rd or Higher"}
 
 
 @dataclass(frozen=True)
@@ -53,6 +56,9 @@ def get_mirror_time_trial_location_name(track: TrackData) -> str:
 def get_championship_location_name(cup: CupData) -> str:
     return f"Win {cup.display_name}"
 
+def get_cup_stage_placement_location_name(cup: CupData, stage_number: int, place: int) -> str:
+    return f"Place {CUP_STAGE_PLACEMENT_NAMES[place]}: {cup.display_name} - Stage {stage_number}"
+
 def get_stunt_arena_star_location_name(arena: StuntArenaData, star_number: int) -> str:
     return f"Find {arena.display_name} Star: {star_number}"
 
@@ -77,6 +83,9 @@ def get_mirror_time_trial_event_key(track: TrackData) -> str:
 
 def get_championship_event_key(cup: CupData) -> str:
     return f"championship_win:{cup.difficulty}"
+
+def get_cup_stage_placement_event_key(cup: CupData, stage_number: int, place: int) -> str:
+    return f"cup_stage_place:{cup.folder}:stage_{stage_number}:top_{place}"
 
 def get_stunt_arena_star_event_key(star_number: int) -> str:
     return f"stunt_star:{star_number}"
@@ -165,6 +174,17 @@ def get_cup_location_data(cup_items: tuple[ItemData, ...]) -> tuple[LocationData
             get_championship_event_key(cup),
             cup,
         ))
+
+        for stage_number, _ in enumerate(CUP_STAGES[cup.folder], start=1):
+            locations.extend(
+                LocationData(
+                    item.id + CUP_STAGE_ID_STEP * stage_number + place,
+                    get_cup_stage_placement_location_name(cup, stage_number, place),
+                    get_cup_stage_placement_event_key(cup, stage_number, place),
+                    cup,
+                )
+                for place in CUP_STAGE_PLACEMENT_NAMES
+            )
 
     return tuple(locations)
 

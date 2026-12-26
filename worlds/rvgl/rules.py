@@ -7,7 +7,6 @@ from rule_builder.rules import And, CanReachLocation, Has, HasAny
 from .cups import STOCK_CUPS
 from .items import get_car_item_name, get_cup_item_name, get_track_item_name
 from .locations import (
-    get_championship_location_name,
     get_mirror_time_trial_location_name,
     get_practice_star_location_name,
     get_reverse_time_trial_location_name,
@@ -68,12 +67,12 @@ def set_rules(world: RVGLWorld) -> None:
                 world.set_rule(world.get_location(location_name), time_trial_rule)
 
     for cup in STOCK_CUPS:
-        entrance = world.get_entrance(f"Menu to {get_cup_region_name(cup)}")
+        cup_region = world.get_region(get_cup_region_name(cup))
+        entrance = world.get_entrance(f"Menu to {cup_region.name}")
         world.set_rule(entrance, Has(get_cup_item_name(cup)))
-        world.set_rule(
-            world.get_location(get_championship_location_name(cup)),
-            get_car_rule(world, CHAMPIONSHIP_MIN_DIFFICULTY[cup.folder]),
-        )
+        car_rule = get_car_rule(world, CHAMPIONSHIP_MIN_DIFFICULTY[cup.folder])
+        for location in cup_region.locations:
+            world.set_rule(location, car_rule)
 
     if world.options.include_stunt_arena_stars:
         for star_number, requirements in STUNT_ARENA_MIN_DIFFICULTY.items():
