@@ -15,10 +15,10 @@ class Goal(Choice):
     """
     display_name = "Goal"
     option_platinum_cup = 0
+    option_all_cups = 4
     option_carsanity = 1
     option_tracksanity = 2
     option_tracksanity_plus = 3
-    option_all_cups = 4
     default = option_platinum_cup
 
 
